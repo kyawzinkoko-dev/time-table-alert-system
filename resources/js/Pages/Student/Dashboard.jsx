@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head } from "@inertiajs/react";
 import {
@@ -12,6 +12,7 @@ import {
     BellRing,
     User,
     Utensils,
+    Volume2,
 } from "lucide-react";
 
 export default function Dashboard({
@@ -21,10 +22,22 @@ export default function Dashboard({
     academicYear,
 }) {
     const [now, setNow] = useState(new Date());
+    const hasPlayedRef = useRef(null); 
+    const audioRef = useRef(new Audio("/alarm.wav")); 
 
     useEffect(() => {
-        const timer = setInterval(() => setNow(new Date()), 60000);
-        return () => clearInterval(timer);
+    
+        const tick = () => {
+            const currentTime = new Date();
+            setNow(currentTime);
+
+            // Calculate delay to the start of the next minute
+            const delay = (60 - currentTime.getSeconds()) * 1000;
+            return setTimeout(tick, delay);
+        };
+
+        const timerId = tick();
+        return () => clearTimeout(timerId);
     }, []);
 
     // 1. DATA NORMALIZATION
@@ -50,7 +63,7 @@ export default function Dashboard({
         const [h, m] = timeStr.split(":").map(Number);
         return h * 60 + m;
     };
-
+  
     const formatTime12 = (timeStr) => {
         if (!timeStr) return "";
         let [h, m] = timeStr.split(":").map(Number);
@@ -111,12 +124,45 @@ export default function Dashboard({
 
     const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
+      useEffect(() => {
+          if (stats.isAlerting && stats.minsUntil === 3) {
+              if (hasPlayedRef.current !== stats.next.id) {
+                  audioRef.current
+                      .play()
+                      .catch((e) =>
+                          console.log(
+                              "User must interact with page first to enable audio.",
+                          ),
+                      );
+                  hasPlayedRef.current = stats.next.id;
+              }
+          }
+
+          if (!stats.isAlerting) {
+              hasPlayedRef.current = null;
+          }
+      }, [stats.isAlerting, stats.minsUntil, stats.next]);
+
+    const testAlert = () => {
+        audioRef.current
+            .play()
+            .then(() => {
+                setTimeout(() => {
+                    audioRef.current.pause();
+                    audioRef.current.currentTime = 0;
+                }, 10000); // Stop after 5 seconds
+            })
+            .catch((e) =>
+                alert(
+                    "Please click anywhere on the page first to enable audio.",
+                ),
+            );
+    };
     return (
         <AuthenticatedLayout user={auth.user}>
             <Head title="Student Dashboard" />
 
             <div className="max-w-[1600px] mx-auto space-y-8 pb-20 px-6 mt-8">
-                {/* --- ALERT BANNER & HEADER --- */}
                 <div
                     className={`flex flex-col lg:flex-row justify-between items-stretch rounded-[3rem] border transition-all duration-500 overflow-hidden shadow-sm ${
                         stats.isAlerting
@@ -126,7 +172,11 @@ export default function Dashboard({
                 >
                     <div className="flex items-center gap-8 p-8 flex-1">
                         <div
-                            className={`h-16 w-16 rounded-2xl flex items-center justify-center shadow-2xl shrink-0 ${stats.isAlerting ? "bg-white text-indigo-600" : "bg-slate-900 text-white"}`}
+                            className={`h-16 w-16 rounded-2xl flex items-center justify-center shadow-2xl shrink-0 ${
+                                stats.isAlerting
+                                    ? "bg-white text-indigo-600"
+                                    : "bg-slate-900 text-white"
+                            }`}
                         >
                             {stats.isAlerting ? (
                                 <BellRing
@@ -137,11 +187,39 @@ export default function Dashboard({
                                 <GraduationCap size={32} />
                             )}
                         </div>
-                        <div>
-                            <h1 className="text-3xl font-black uppercase italic tracking-tighter leading-none mb-2">
+
+                        <div className="space-y-1">
+                            {/* Student Name and Roll No */}
+                            <div className="flex items-center gap-3">
+                                <h1 className="text-2xl font-black uppercase italic tracking-tighter leading-none">
+                                    {auth.user.name}
+                                    <span className="ml-3 text-sm not-italic opacity-50 font-bold tracking-normal">
+                                        [{auth.user.roll_no || "N/A"}]
+                                    </span>
+                                </h1>
+                                {/* Test Audio Button */}
+                                <button
+                                    onClick={testAlert}
+                                    className={`p-2 rounded-xl transition-all ${
+                                        stats.isAlerting
+                                            ? "hover:bg-white/10 text-white"
+                                            : "hover:bg-slate-100 text-indigo-600"
+                                    }`}
+                                    title="Test Alert Sound"
+                                >
+                                    <Volume2 size={20} />
+                                </button>
+                            </div>
+
+                            {/* Major Name */}
+                            <p
+                                className={`text-sm font-bold uppercase tracking-tight ${stats.isAlerting ? "text-indigo-100" : "text-slate-500"}`}
+                            >
                                 {majorName}
-                            </h1>
-                            <div className="flex gap-4 items-center font-bold uppercase text-[10px] tracking-widest">
+                            </p>
+
+                            {/* Academic Year and Date */}
+                            <div className="flex gap-4 items-center font-bold uppercase text-[10px] tracking-widest pt-1">
                                 <span
                                     className={
                                         stats.isAlerting
@@ -154,7 +232,7 @@ export default function Dashboard({
                                 <span
                                     className={
                                         stats.isAlerting
-                                            ? "text-white"
+                                            ? "text-white/60"
                                             : "text-slate-400"
                                     }
                                 >
@@ -167,6 +245,7 @@ export default function Dashboard({
                             </div>
                         </div>
                     </div>
+
                     {stats.isAlerting && (
                         <div className="bg-white/10 backdrop-blur-md p-8 flex flex-col justify-center border-l border-white/20 min-w-[300px]">
                             <p className="text-[10px] font-black uppercase tracking-[0.3em] mb-1 text-indigo-100">
@@ -293,6 +372,10 @@ export default function Dashboard({
                                                 >
                                                     {formatTime12(
                                                         slot.start_time,
+                                                    )}{" "}
+                                                    -{" "}
+                                                    {formatTime12(
+                                                        slot.end_time,
                                                     )}
                                                 </span>
                                             </div>
@@ -316,7 +399,7 @@ export default function Dashboard({
                                                         {slot.teacher?.name}
                                                     </span>
                                                 </div>
-                                                <div className="flex items-center gap-0.5 shrink-0 ml-2">
+                                                {/* <div className="flex items-center gap-0.5 shrink-0 ml-2">
                                                     <MapPin
                                                         size={8}
                                                         className="opacity-50"
@@ -324,7 +407,7 @@ export default function Dashboard({
                                                     <span className="text-[7px] font-black">
                                                         4B
                                                     </span>
-                                                </div>
+                                                </div> */}
                                             </div>
                                         </div>
                                     );

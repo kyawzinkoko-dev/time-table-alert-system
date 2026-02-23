@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head } from "@inertiajs/react";
 import {
@@ -9,11 +9,31 @@ import {
     FastForward,
     AlertCircle,
     GraduationCap,
+    Volume2, // Added for audio initialization
 } from "lucide-react";
 
 export default function Schedule({ auth, fullSchedule }) {
+    // --- 1. STATE & REFS ---
     const [now, setNow] = useState(new Date());
+    const hasPlayedRef = useRef(null);
+    const audioRef = useRef(new Audio("/alarm.wav"));
 
+    // --- 2. HIGH ACCURACY TIMER (Fixes the 30s gap/drift) ---
+    useEffect(() => {
+        const tick = () => {
+            const currentTime = new Date();
+            setNow(currentTime);
+
+            // Syncs the next update to exactly the start of the next minute
+            const delay = (60 - currentTime.getSeconds()) * 1000;
+            return setTimeout(tick, delay);
+        };
+
+        const timerId = tick();
+        return () => clearTimeout(timerId);
+    }, []);
+
+    // --- 3. DATA NORMALIZATION ---
     const allData = useMemo(() => fullSchedule[""] || [], [fullSchedule]);
 
     const groupedSchedule = useMemo(() => {
@@ -25,44 +45,39 @@ export default function Schedule({ auth, fullSchedule }) {
         }, {});
     }, [allData]);
 
+    // --- 4. TIME UTILITIES ---
     const getMins = (timeStr) => {
         if (!timeStr) return 0;
         const [h, m] = timeStr.split(":").map(Number);
         return h * 60 + m;
     };
 
-    // --- NEW: 12-HOUR TIME FORMATTER ---
     const formatTime12 = (timeStr) => {
         if (!timeStr) return "";
         let [h, m] = timeStr.split(":").map(Number);
         const ampm = h >= 12 ? "PM" : "AM";
-        h = h % 12 || 12; // Convert 0 to 12 for 12 AM
+        h = h % 12 || 12;
         return `${h}:${m.toString().padStart(2, "0")} ${ampm}`;
     };
 
+    // --- 5. GRID SCALING ---
     const { startMinutes, totalHeight, scale } = useMemo(() => {
         if (allData.length === 0)
             return { startMinutes: 480, totalHeight: 500, scale: 2.5 };
 
         const allStarts = allData.map((d) => getMins(d.start_time));
         const allEnds = allData.map((d) => getMins(d.end_time));
-
         const minMins = Math.min(...allStarts) - 30;
         const maxMins = Math.max(...allEnds) + 30;
 
         return {
             startMinutes: minMins,
-            // Increased scale from 2.0 to 3.2 for much better visibility
             scale: 3.2,
             totalHeight: (maxMins - minMins) * 3.2,
         };
     }, [allData]);
 
-    useEffect(() => {
-        const timer = setInterval(() => setNow(new Date()), 60000);
-        return () => clearInterval(timer);
-    }, []);
-
+    // --- 6. STATS & ALERT LOGIC ---
     const stats = useMemo(() => {
         const dayName = now.toLocaleDateString("en-US", { weekday: "long" });
         const todayClasses = groupedSchedule[dayName] || [];
@@ -81,17 +96,52 @@ export default function Schedule({ auth, fullSchedule }) {
         );
 
         const nextClass = upcoming[0];
-        const alert =
-            nextClass && getMins(nextClass.start_time) - currentMins <= 10;
+        const minsUntil = nextClass
+            ? getMins(nextClass.start_time) - currentMins
+            : 0;
+        const alert = nextClass && minsUntil <= 10;
 
         return {
             ongoing,
             completed: finished[finished.length - 1],
             next: nextClass,
             alert,
+            minsUntil,
         };
     }, [now, groupedSchedule]);
+const playTestSound = () => {
+    // Reset sound to start if it's already playing
+    audioRef.current.currentTime = 0;
 
+    audioRef.current
+        .play()
+        .then(() => {
+            // Play for exactly 5 seconds then stop
+            setTimeout(() => {
+                audioRef.current.pause();
+                audioRef.current.currentTime = 0;
+            }, 5000);
+        })
+        .catch((e) => {
+            console.log(
+                "Interaction required: Click the page to enable audio.",
+            );
+        });
+};
+   useEffect(() => {
+       // Trigger at exactly 5 minutes remaining
+       if (stats.alert && stats.minsUntil === 5) {
+           if (hasPlayedRef.current !== stats.next.id) {
+               playAlarmWithLimit();
+               hasPlayedRef.current = stats.next.id;
+           }
+       }
+
+       // Reset if we move away from the 5-minute mark or class starts
+       if (!stats.alert || stats.minsUntil !== 5) {
+           hasPlayedRef.current = null;
+       }
+   }, [stats.alert, stats.minsUntil, stats.next]);
     const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
     return (
@@ -106,9 +156,20 @@ export default function Schedule({ auth, fullSchedule }) {
                             <GraduationCap size={32} />
                         </div>
                         <div>
-                            <h1 className="text-3xl md:text-4xl font-black text-slate-900 uppercase italic tracking-tighter leading-none">
-                                {auth.user.name}
-                            </h1>
+                            <div className="flex items-center gap-3">
+                                <h1 className="text-3xl md:text-4xl font-black text-slate-900 uppercase italic tracking-tighter leading-none">
+                                    {auth.user.name}
+                                </h1>
+                                <button
+                                  onClick={playTestSound}
+                                    className="p-2 text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 rounded-full transition-all"
+                                    title="Test alert sound (5 seconds)"
+
+
+                                >
+                                    <Volume2 size={20} />
+                                </button>
+                            </div>
                             <p className="text-slate-400 font-bold uppercase text-[10px] tracking-[0.2em] mt-3 flex items-center gap-2">
                                 <Calendar size={14} />
                                 {now.toLocaleDateString("en-US", {
@@ -125,7 +186,7 @@ export default function Schedule({ auth, fullSchedule }) {
                             <AlertCircle size={24} strokeWidth={3} />
                             <div>
                                 <p className="text-[10px] font-black uppercase opacity-70">
-                                    Starting Soon
+                                    Starts in {stats.minsUntil} mins
                                 </p>
                                 <p className="text-sm font-black uppercase">
                                     {stats.next.module.name}
@@ -247,16 +308,7 @@ export default function Schedule({ auth, fullSchedule }) {
                                                 }`}
                                                 style={{ top, height }}
                                             >
-                                                {/* Top: Code & 12hr Time */}
                                                 <div className="flex justify-between items-center gap-2">
-                                                    <span
-                                                        className={`text-[10px] font-black px-2.5 py-1 rounded-lg leading-none shrink-0 ${isCurrent ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"}`}
-                                                    >
-                                                        {
-                                                            slot.module
-                                                                .module_code
-                                                        }
-                                                    </span>
                                                     <div className="flex items-center gap-1.5 shrink-0">
                                                         <Clock
                                                             size={12}
@@ -271,13 +323,16 @@ export default function Schedule({ auth, fullSchedule }) {
                                                         >
                                                             {formatTime12(
                                                                 slot.start_time,
+                                                            )}{" "}
+                                                            -{" "}
+                                                            {formatTime12(
+                                                                slot.end_time,
                                                             )}
                                                         </span>
                                                     </div>
                                                 </div>
 
-                                                {/* Center: Large Module Name */}
-                                                <div className="flex-1 flex items-center py-4 overflow-hidden">
+                                                <div className="flex-1 flex-col flex items-start justify-normal py-4 overflow-hidden">
                                                     <h4
                                                         className={`text-[13px] font-black uppercase leading-tight break-words line-clamp-4 ${isCurrent ? "text-white" : "text-slate-900"}`}
                                                     >
@@ -285,7 +340,6 @@ export default function Schedule({ auth, fullSchedule }) {
                                                     </h4>
                                                 </div>
 
-                                                {/* Bottom: Academic Year */}
                                                 <div
                                                     className={`pt-3 border-t shrink-0 ${isCurrent ? "border-white/10" : "border-slate-50"}`}
                                                 >
