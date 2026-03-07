@@ -13,6 +13,7 @@ import {
     User,
     Utensils,
     Volume2,
+    Fullscreen,
 } from "lucide-react";
 
 export default function Dashboard({
@@ -24,7 +25,7 @@ export default function Dashboard({
     const [now, setNow] = useState(new Date());
     const hasPlayedRef = useRef(null); 
     const audioRef = useRef(new Audio("/alarm.wav")); 
-
+    console.log(fullSchedule)
     useEffect(() => {
     
         const tick = () => {
@@ -350,6 +351,8 @@ export default function Dashboard({
                                         scale;
                                     const isCurrent =
                                         stats.ongoing?.id === slot.id;
+                                    const isMajor =
+                                        slot.module?.type === "major";
 
                                     return (
                                         <div
@@ -362,11 +365,36 @@ export default function Dashboard({
                                             style={{ top, height }}
                                         >
                                             <div className="flex items-center justify-between mb-1">
-                                                <span
-                                                    className={`text-[7px] font-black px-1.5 py-0.5 rounded ${isCurrent ? "bg-white/20 text-white" : "bg-indigo-50 text-indigo-600"}`}
-                                                >
-                                                    {slot.module?.module_code}
-                                                </span>
+                                                <div className="flex gap-1">
+                                                    {/* Module Code Badge */}
+                                                    <span
+                                                        className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
+                                                            isCurrent
+                                                                ? "bg-white/20 text-white"
+                                                                : isMajor
+                                                                  ? "bg-indigo-50 text-indigo-600"
+                                                                  : "bg-slate-100 text-slate-500"
+                                                        }`}
+                                                    >
+                                                        {
+                                                            slot.module
+                                                                ?.module_code
+                                                        }
+                                                    </span>
+
+                                                    {/* NEW: Module Type Badge */}
+                                                    <span
+                                                        className={`text-[10px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter border ${
+                                                            isCurrent
+                                                                ? "border-white/30 text-white bg-white/10"
+                                                                : isMajor
+                                                                  ? "border-indigo-100 bg-white text-indigo-400"
+                                                                  : "border-slate-200 bg-white text-slate-400"
+                                                        }`}
+                                                    >
+                                                        {slot.module?.type}
+                                                    </span>
+                                                </div>
                                                 <span
                                                     className={`text-[7px] font-bold ${isCurrent ? "text-indigo-100" : "text-slate-400"}`}
                                                 >

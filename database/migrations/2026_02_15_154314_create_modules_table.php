@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('name'); // Database Fundamentals
            
             $table->foreignId('academic_year_id')->constrained()->onDelete('cascade');
-
+            $table->enum('type', ['major', 'minor'])->default('major');
             $table->foreignId('major_id')->constrained()->onDelete('cascade');
             $table->foreignId('teacher_id')->nullable()->constrained('users')->cascadeOnDelete();
             $table->timestamps();

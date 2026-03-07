@@ -328,7 +328,7 @@ export default function Index({
                                     className="text-amber-500 shrink-0 mt-0.5"
                                     size={18}
                                 />
-                                <p className="text-[11px] font-bold text-amber-700 leading-relaxed uppercase">
+                                <p className="text-[11px] font-bold text-amber-700 leading-relaxed ">
                                     Default Password will be set to{" "}
                                     <span className="underline">
                                         password123

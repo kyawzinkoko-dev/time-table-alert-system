@@ -22,6 +22,7 @@ export default function ModuleIndex({
         module_code: "",
         major_id: "",
         academic_year_id: "",
+        type: "major",
     });
 
     const submit = (e) => {
@@ -84,7 +85,6 @@ export default function ModuleIndex({
                                 options={academicYears}
                                 error={errors.academic_year_id}
                             />
-
                             <InputField
                                 label="Module Title"
                                 value={data.name}
@@ -92,7 +92,16 @@ export default function ModuleIndex({
                                 error={errors.name}
                                 placeholder="e.g. Data Structures"
                             />
-
+                            <SelectField
+                                label="Module Category"
+                                value={data.type}
+                                onChange={(v) => setData("type", v)}
+                                options={[
+                                    { id: "major", name: "Major Subject" },
+                                    { id: "minor", name: "Minor Subject" },
+                                ]}
+                                error={errors.type}
+                            />
                             <InputField
                                 label="Module Code"
                                 value={data.module_code}
@@ -100,7 +109,6 @@ export default function ModuleIndex({
                                 error={errors.module_code}
                                 placeholder="e.g. CS-201"
                             />
-
                             <button
                                 disabled={processing}
                                 className="w-full bg-slate-900 text-white py-3 rounded-xl font-bold hover:bg-indigo-600 transition-all shadow-lg shadow-slate-200"

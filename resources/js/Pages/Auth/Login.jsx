@@ -70,11 +70,11 @@ export default function Login({ status, canResetPassword }) {
                         <div>
                             <div className="flex justify-between items-center">
                                 <InputLabel htmlFor="password" value="Password" className="text-gray-700 font-bold" />
-                                {canResetPassword && (
+                                {/* {canResetPassword && (
                                     <Link href={route('password.request')} className="text-xs text-indigo-600 hover:underline">
                                         Forgot?
                                     </Link>
-                                )}
+                                )} */}
                             </div>
                             <TextInput
                                 required

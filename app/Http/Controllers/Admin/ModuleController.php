@@ -12,17 +12,16 @@ class ModuleController extends Controller
     {
         $majorId = $request->query('major_id');
 
-        $modules = Module::with(['major', 'academicYear']) // Include year relationship
+        $modules = Module::with(['major', 'academicYear']) 
             ->when($majorId, function ($query) use ($majorId) {
                 $query->where('major_id', $majorId);
             })
             ->latest()
             ->get();
-
         return Inertia::render('Admin/Modules/Index', [
             'modules' => $modules,
             'majors' => Major::all(),
-            'academicYears' => AcademicYear::all(), // Send years for the dropdown
+            'academicYears' => AcademicYear::all(), 
             'filters' => ['major_id' => $majorId]
         ]);
     }
@@ -32,11 +31,14 @@ class ModuleController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'module_code' => 'required|string|unique:modules,module_code',
+            'type' => 'required|in:major,minor',
             'major_id' => 'required|exists:majors,id',
-            'academic_year_id' => 'required|exists:academic_years,id' // Validate year
+            'academic_year_id' => 'required|exists:academic_years,id'
         ]);
 
+        // This will now include 'type' in the mass-assignment
         Module::create($validated);
+
         return back()->with('success', 'Module added to curriculum.');
     }
 

@@ -18,12 +18,11 @@ class StudentDashboardController extends Controller
         $fullSchedule = Schedule::where('major_id', $user->major_id)
             ->where('academic_year_id', $user->academic_year_id)
             ->with([
-                'module:id,name,module_code',
+                'module:id,name,module_code,type',
                 'teacher:id,name',
                 'academicYear:id,name'
             ])
             ->get();
-
         return Inertia::render('Student/Dashboard', [
             'fullSchedule' => $fullSchedule,
             'majorName' => $user->major?->name ?? 'N/A',
