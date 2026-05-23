@@ -21,9 +21,9 @@ export default function Dashboard({
 }) {
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedYear, setSelectedYear] = useState("all");
-    console.log(auth)
+    console.log(students)
     // Local filter for the current paginated view
-    const filteredStudents = students.data.filter((student) => {
+    const filteredStudents = students?.filter((student) => {
         const matchesSearch =
             student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
             student.email?.toLowerCase().includes(searchQuery.toLowerCase());
@@ -137,7 +137,7 @@ export default function Dashboard({
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50">
-                                {filteredStudents.map((student) => (
+                                {filteredStudents?.map((student) => (
                                     <tr
                                         key={student.id}
                                         className="group hover:bg-slate-50/50 transition-all"
@@ -189,7 +189,7 @@ export default function Dashboard({
                         </p>
                         {/* Replace your current students.links.map with this */}
                         <div className="flex items-center gap-2">
-                            {students.links.map((link, i) => {
+                            {students.links?.map((link, i) => {
                                 // If there is no URL (like for the '...' or disabled buttons),
                                 // render a div/span instead of a Link to prevent Ziggy from crashing.
                                 if (!link.url) {

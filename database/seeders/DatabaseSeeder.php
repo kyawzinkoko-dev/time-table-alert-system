@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // 1. Setup Academic Years
-        $years = collect(['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Honours 1'])
+        $years = collect(['First Year', 'Second Year', 'Third Year', 'Fourth Year', 'Honor 1',"Honour 2"])
             ->map(fn($name) => AcademicYear::create([
                 'name' => $name,
                 'code' => Str::slug($name, '')
